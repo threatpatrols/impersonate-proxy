@@ -16,24 +16,22 @@ sequenceDiagram
 
     Client->>Proxy: HTTP request or HTTPS CONNECT
     alt Plain HTTP Request
-        Proxy->>Proxy: Lease session from Pool
+        Proxy->>Proxy: Dispatch via shared AsyncSession pool
         Proxy->>Proxy: Adapt headers (Strip non-browser client overrides)
         Proxy->>Target: Issue request (via curl_cffi with TLS Impersonation)
         Target-->>Proxy: Response
         Proxy-->>Client: Stream response chunk-by-chunk
-        Proxy->>Proxy: Return session to Pool
     else HTTPS CONNECT Request (MITM)
         Proxy-->>Client: HTTP/1.1 200 Connection Established
         Proxy->>Proxy: Generate or lookup dynamic Leaf Cert
         Proxy->>Client: Perform local TLS Handshake (MITM)
         loop Keep-alive tunnel (until client closes or idle timeout)
             Client->>Proxy: Encrypted HTTP request
-            Proxy->>Proxy: Lease session from Pool
+            Proxy->>Proxy: Dispatch via shared AsyncSession pool
             Proxy->>Proxy: Adapt headers (Strip non-browser client overrides)
             Proxy->>Target: Issue request (via curl_cffi with TLS Impersonation)
             Target-->>Proxy: Response
             Proxy-->>Client: Stream response chunk-by-chunk
-            Proxy->>Proxy: Return session to Pool
         end
     end
 ```
@@ -44,9 +42,9 @@ sequenceDiagram
 
 For HTTPS requests, the proxy establishes a Man-in-the-Middle (MITM) state to inspect headers and decrypt the client payload.
 
-1. **Root CA Generation**: At startup, if no CA files are found in `--ca-dir`, the proxy creates a root CA private key and self-signed certificate using fast **ECDSA SECP256R1 (P-256)** keys. Generation is concurrency-safe via an exclusive `.generate-claim` lock file and atomic `os.replace` swaps, so parallel containers sharing a CA volume never corrupt `ca.crt`/`ca.key`. If CA initialization fails, startup **fails closed** (exits with status 1) and `CONNECT` refuses with `503` if the CA key is unavailable — the proxy never silently falls back to an un-impersonated raw tunnel.
+1. **Root CA Generation & Lifecycle**: At startup, if no CA files are found in `--ca-dir`, the proxy creates a root CA private key and self-signed certificate using fast **ECDSA SECP256R1 (P-256)** keys (365-day validity). Generation is concurrency-safe via an exclusive `.generate-claim` lock file and atomic `os.replace` swaps, so parallel containers sharing a CA volume never corrupt `ca.crt`/`ca.key`. On startup, an expired CA is regenerated automatically, a warning is logged within 30 days of expiry (and if `ca.key` has group/other permissions outside `0600`), and `impersonate_proxy_ca_not_after_timestamp_seconds` exposes the expiry timestamp for alerting. If CA initialization fails, startup **fails closed** (exits with status 1) and `CONNECT` refuses with `503` if the CA key is unavailable — the proxy never silently falls back to an un-impersonated raw tunnel.
 2. **Leaf Certificate Issuance**:
-    - For each requested domain, the proxy generates a leaf certificate signed by the root CA.
+    - For each requested domain, the proxy generates a leaf certificate signed by the root CA (with a minimum `TLSv1.2` floor on leaf `SSLContext` objects).
     - **Optimization**: To avoid CPU bottleneck during RSA key creation, the proxy generates an ECDSA P-256 leaf certificate and reuses a single static leaf key (`ctx.leaf_key`) per proxy context across all generated certs. This reduces leaf cert generation times to `<1ms`.
 3. **Certificate Caching**: Generated `ssl.SSLContext` structures are stored in a thread-safe LRU cache (`ctx.host_cert_cache`) with pre-expiry refresh (29-day TTL for 30-day leaf certs). If the cache grows beyond 256 hosts, the least recently used (LRU) context is evicted automatically.
 
@@ -57,7 +55,7 @@ For HTTPS requests, the proxy establishes a Man-in-the-Middle (MITM) state to in
 Under load (such as bursts of ~100 concurrent requests), initiating new `curl_cffi` sessions is resource-intensive due to easy handle allocation and TLS handshakes.
 
 - **Async `curl_multi` Upstream Pool**: Each `ProxyContext` lazily initializes a single background `asyncio` event loop hosting a shared `curl_cffi.AsyncSession` (`AsyncUpstreamPool`, sized to `--session-pool-max`, default 32). The session is created with `discard_cookies=True`, `trust_env=False`, and a shared `CurlShare(connect=False, dns=True, ssl_session=True)` for DNS and TLS session-ticket caching. Custom DNS servers or DNS-over-HTTPS (`--dns`) can be configured per instance.
-- **Upstream Keep-Alive & Multiplexing**: Unlike synchronous `Session.request(stream=True)` (which duplicates easy handles per request), `AsyncSession` uses `curl_multi` so upstream TCP connections and HTTP/2 streams are reused across concurrent streaming requests without leaking cookies or proxy environment settings. Per-request `CURLOPT_RESOLVE` SSRF pinning (`--block-private-ips`) is scoped via a `ContextVar` so concurrent requests never interfere.
+- **Upstream Keep-Alive & Multiplexing**: Unlike synchronous `Session.request(stream=True)` (which duplicates easy handles per request), `AsyncSession` uses `curl_multi` so upstream TCP connections and HTTP/2 streams are reused across concurrent streaming requests without leaking cookies or proxy environment settings. Safe/idempotent methods (`GET`, `HEAD`, `OPTIONS`) are retried once automatically on pre-response transport errors (e.g. stale keep-alive resets). Per-request `CURLOPT_RESOLVE` SSRF pinning (`--block-private-ips`) is scoped via a `ContextVar` so concurrent requests never interfere.
 - **Resource Leasing**: When a request starts, `sessions_leased` is incremented and the streaming response is bridged to the handler thread via `_AsyncStreamResponse`. Its idempotent `close()` awaits `aclose()` on the background loop and decrements `sessions_leased` even on error.
 - **Graceful Shutdown**: On `SIGTERM` / `SIGINT`, the server stops accepting new connections and waits briefly for active handler threads to drain before closing the metrics server, `AsyncUpstreamPool`, and `CurlShare`.
 - **Handler Thread Cap**: `--max-threads N` (env `IMPERSONATE_PROXY_MAX_THREADS`, default 0 = unlimited) bounds the concurrent handler threads with a semaphore; when the cap is reached the accept loop blocks and excess connections wait in the TCP listen backlog until a slot frees.
@@ -80,7 +78,8 @@ The proxy caps the client request body it will buffer, per request: `--max-body-
 - `--block-host example.com,ads.example.net` (env `IMPERSONATE_PROXY_BLOCK_HOST`) refuses requests to listed hostnames with `403 Forbidden` — before any tunnel is established (CONNECT) or upstream request is issued (plain HTTP). Matching is case-insensitive and suffix-aware: an entry `example.com` blocks `example.com` itself and every `*.example.com` subdomain, but not `notexample.com`.
 - `--raw-tunnel-host pinned.example.com` (env `IMPERSONATE_PROXY_RAW_TUNNEL_HOST`) bypasses MITM decryption on `CONNECT` and relays raw TCP bytes instead (useful for certificate-pinned apps or WebSocket endpoints), while still honoring `--allow-from`, `--proxy-auth`, `--block-host`, `--block-private-ips`, and `--upstream-proxy` (tunneling through HTTP/HTTPS upstream proxies via `CONNECT`, or refusing unsupported upstream proxy schemes with `502`).
 - `--block-private-ips` (env `IMPERSONATE_PROXY_BLOCK_PRIVATE_IPS=true`) resolves each target once, refuses private, loopback, link-local (`169.254.169.254` cloud metadata), CGNAT, ULA, or multicast IP addresses with `403`, and pins the validated IP(s) on the outgoing connection (`CURLOPT_RESOLVE` for MITM/plain-HTTP, direct connect for raw tunnels) to prevent DNS rebinding TOCTOU and custom `--dns`/DoH split-horizon bypasses.
-- `--block-host`, `--allow-from`, and `--raw-tunnel-host` accept `@/path/to/file` entries and reload live on `SIGHUP`.
+- `--block-host`, `--allow-from`, and `--raw-tunnel-host` accept `@/path/to/file` entries (one entry per line, `#` comments ignored) and reload live on `SIGHUP` (`kill -HUP <pid>` or `docker kill -s HUP impersonate-proxy`).
+- `--upstream-proxy` chains all outbound requests through another proxy (e.g. `http://127.0.0.1:8080` or `socks5h://127.0.0.1:1080` for MITM/plain-HTTP traffic). Note that `--raw-tunnel-host` only tunnels over `http://`/`https://` upstream proxies via `CONNECT` and returns `502` if a SOCKS upstream proxy is configured.
 
 ---
 
@@ -114,7 +113,17 @@ Both are off by default: local usage and existing Docker flows are unchanged.
 
 ---
 
-## 3c. Optional Stats Endpoint (Prometheus)
+## 3c. Health Check (`/healthz`), Prometheus Metrics & JSON Logs
+
+### Local `/healthz` Liveness Endpoint
+
+The proxy listener always exposes `GET /healthz` and `HEAD /healthz`, returning `200 OK` (`text/plain; charset=utf-8`, body `ok\n`). Access is restricted to local clients (loopback or the bound interface IP) and bypasses `--allow-from` and `--proxy-auth` so local orchestrator and container probes always work without credentials:
+
+```bash
+curl -fsS http://127.0.0.1:8899/healthz
+```
+
+### Prometheus `/metrics` (`--stats-port`)
 
 `--stats-port PORT` (env `IMPERSONATE_PROXY_STATS_PORT`, off by default) starts
 a bounded HTTP server serving Prometheus text-format metrics at `/metrics`. It
@@ -135,7 +144,11 @@ scraping is required:
 | `impersonate_proxy_cert_cache_size` | gauge | Host SSL contexts currently cached |
 | `impersonate_proxy_ca_not_after_timestamp_seconds` | gauge | Unix expiry timestamp of the active MITM CA certificate (when initialized) |
 
-Structured JSON logs can also be enabled with `--log-format json` (`IMPERSONATE_PROXY_LOG_FORMAT=json`).
+Structured JSON logs can also be enabled with `--log-format json` (`IMPERSONATE_PROXY_LOG_FORMAT=json`), emitting one JSON object per line (`timestamp`, `level`, `logger`, `message`, and optional `exc_info`):
+
+```json
+{"timestamp": "2026-12-31T12:00:00.000Z", "level": "INFO", "logger": "impersonate_proxy", "message": "Proxy listening on 127.0.0.1:8899"}
+```
 
 Counters are always active (negligible overhead); only the HTTP endpoint is
 gated behind the flag.
@@ -186,7 +199,7 @@ Env var: `IMPERSONATE_PROXY_STRIP_CLIENT_LEAK_HEADERS=true`.
 
 curl_cffi (with `default_headers=True`, the project's default) automatically injects the **complete current browser header set** from its impersonation profile — `User-Agent`, `Sec-Ch-Ua-*`, `Sec-Fetch-*`, `Accept`, `Accept-Encoding`, `Accept-Language`, `Priority`, `TE` — matching the [curl-impersonate captured signatures](https://github.com/lexiforest/curl-impersonate/tree/main/tests/signatures) for `chrome154` / `firefox160` exactly.
 
-**Critical behaviour**: client-supplied headers OVERRIDE curl_cffi's defaults. So forwarding a client's `Accept: */*` or `Accept-Encoding: gzip, deflate` *silently breaks* impersonation — curl_cffi cannot fix it.
+**Critical behaviour**: client-supplied headers OVERRIDE curl_cffi's defaults. So forwarding a client's `User-Agent: python-httpx` or `Accept-Encoding: gzip, deflate` *silently breaks* impersonation — curl_cffi cannot fix it.
 
 `cffi_defaults_headers()` therefore:
 
@@ -204,9 +217,9 @@ curl_cffi's impersonation profiles ship two residual tells that fingerprint serv
 1. **Scrubbed UA build** — `Chrome/154.0.0.0` instead of a real full build like `Chrome/154.0.8037.98`.
 2. **Incomplete client-hint family** — only the basic `Sec-CH-UA` triplet, missing `Sec-CH-UA-Full-Version-List`, `Sec-CH-UA-Platform-Version`, `Sec-CH-UA-Arch`, `Sec-CH-UA-Bitness`.
 
-On top of curl_cffi's TLS profile, the proxy injects a curated, *platform-coherent* header fingerprint (`fingerprint.py`) for recognized Chrome targets: a full-build User-Agent plus the complete `Sec-CH-UA-*` family, with the UA platform token, `Sec-CH-UA-Platform`, and `Sec-CH-UA-Platform-Version` kept mutually consistent (a Windows UA with `Sec-CH-UA-Platform: "macOS"` is an instant bot tell).
+On top of curl_cffi's TLS profile, the proxy injects a curated, *platform-coherent* header fingerprint (`fingerprint.py`) for recognized Chrome targets (`chrome`, `chrome154`, `chrome152`, `chrome152_macos`, `chrome151`, `chrome151_macos`, `chrome150`, `chrome146`): a full-build User-Agent plus the complete `Sec-CH-UA-*` family, with the UA platform token, `Sec-CH-UA-Platform`, and `Sec-CH-UA-Platform-Version` kept mutually consistent (a Windows UA with `Sec-CH-UA-Platform: "macOS"` is an instant bot tell).
 
-**Firefox targets** (`firefox160`, and the bare `firefox` alias) are curated **UA-only**: Firefox sends no client hints and its UA carries no scrubbed-build tell (`rv:` always matches `Firefox/`), so the proxy pins a full platform-coherent UA on the most common desktop shape (Windows / Win64 / x64, consistent with the Chrome family default) and leaves curl_cffi's authentic captured HTTP/2 header order untouched — no `header_order` override is sent for Firefox.
+**Firefox targets** (`firefox`, `firefox160`, `firefox155`, `firefox154`, `firefox153`, `firefox147`) are curated **UA-only**: Firefox sends no client hints and its UA carries no scrubbed-build tell (`rv:` always matches `Firefox/`), so the proxy pins a full platform-coherent UA on the most common desktop shape (Windows / Win64 / x64, consistent with the Chrome family default) and leaves curl_cffi's authentic captured HTTP/2 header order untouched — no `header_order` override is sent for Firefox.
 
 It also fixes **HTTP/2 header ordering**: curl_cffi's profile sends the injected client hints in non-canonical order, so the proxy passes `extra_fp={"header_order": ...}` with Chrome's canonical wire order (client-hint family grouped, `user-agent` before `accept`, then the `sec-fetch-*` cluster). Header order is enforced at the HTTP/2 frame level — the order fingerprint services actually inspect.
 

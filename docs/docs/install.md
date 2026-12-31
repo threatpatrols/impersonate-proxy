@@ -11,8 +11,9 @@
 - `pip` or `uv` package manager
 
 ```bash
-# Install via pipx from pypi
+# Install via pipx or uv tool from PyPI
 pipx install impersonate-proxy
+# or: uv tool install impersonate-proxy
 
 # Or install via uv from source
 uv pip install git+https://github.com/threatpatrols/impersonate-proxy.git
@@ -41,18 +42,28 @@ target with `IMPERSONATE_PROXY_HEALTHCHECK_URL` (or set it to `""` for
 air-gapped deployments to run `/healthz` only).
 
 ### Docker Compose
-You can spin up the service in the background using docker-compose:
+You can spin up the hardened service in the background using Docker Compose:
 ```yaml
 services:
   proxy:
     image: ghcr.io/threatpatrols/impersonate-proxy:latest
+    container_name: impersonate-proxy
     ports:
       - "127.0.0.1:8899:8899"
     environment:
+      - IMPERSONATE_PROXY_HOST=0.0.0.0
       - IMPERSONATE_PROXY_IMPERSONATE=chrome
       - IMPERSONATE_PROXY_DEBUG=false
     volumes:
       - impersonate-proxy-ca-certs:/home/impersonate/.config/impersonate-proxy
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
 
 volumes:
   impersonate-proxy-ca-certs:
@@ -197,7 +208,10 @@ options:
 ```
 
 The two header-mode flags are mutually exclusive. The default mode is
-`--cffi-defaults`. Equivalent environment variables are
+`--cffi-defaults`. In addition to the core variables (`IMPERSONATE_PROXY_PORT`,
+`IMPERSONATE_PROXY_HOST`, `IMPERSONATE_PROXY_IMPERSONATE`,
+`IMPERSONATE_PROXY_CA_DIR`, `IMPERSONATE_PROXY_DEBUG`,
+`IMPERSONATE_PROXY_QUIET`), equivalent environment variables are
 `IMPERSONATE_PROXY_HEADER_MODE` (one of `passthrough`, `cffi-defaults`),
 `IMPERSONATE_PROXY_STRIP_CLIENT_LEAK_HEADERS`, `IMPERSONATE_PROXY_UPSTREAM_PROXY`,
 `IMPERSONATE_PROXY_DNS`, `IMPERSONATE_PROXY_FINGERPRINT_REAL`,
@@ -227,8 +241,10 @@ interface (`--host 0.0.0.0`, Docker), orthogonal guardrails keep the proxy from
 acting as an unauthenticated open relay or SSRF pivot:
 
 ```bash
-# Require Basic proxy authentication (client: curl -x http://alice:s3cret@127.0.0.1:8899)
-impersonate-proxy --host 0.0.0.0 --proxy-auth alice:s3cret
+# Require Basic proxy authentication via a 0600 credentials file (one user:password per line)
+printf 'alice:s3cret\n' | sudo tee /etc/impersonate-proxy/auth.txt >/dev/null
+sudo chmod 0600 /etc/impersonate-proxy/auth.txt
+impersonate-proxy --host 0.0.0.0 --proxy-auth-file /etc/impersonate-proxy/auth.txt
 
 # Restrict clients, block SSRF targets, bypass MITM for pinned hosts, and reload lists on SIGHUP
 impersonate-proxy --host 0.0.0.0 \
@@ -238,6 +254,20 @@ impersonate-proxy --host 0.0.0.0 \
   --block-private-ips \
   --dns https://1.1.1.1/dns-query \
   --log-format json
+
+# Reload file-backed lists and --proxy-auth-file without dropping active connections
+kill -HUP "$(pgrep -f impersonate-proxy)"
+# Or in Docker: docker kill -s HUP impersonate-proxy
+```
+
+Authenticated client examples:
+
+```bash
+# curl
+curl -x http://alice:s3cret@127.0.0.1:8899 https://tls.browserleaks.com/json
+
+# Python httpx
+# httpx.Client(proxy="http://alice:s3cret@127.0.0.1:8899", verify=ca_bundle)
 ```
 
 - `--proxy-auth` checks `Proxy-Authorization: Basic` on both CONNECT and
@@ -274,11 +304,14 @@ To allow client applications to perform HTTPS requests through the proxy without
 2. **Set Environment Variables**: Many tools (like `curl`, `wget`, `python-requests`, `httpx`) respect specific environment variables for trust stores:
 
 ```bash
-# Set CA trust path for curl
+# Set CA trust path for curl / httpx / OpenSSL
 export SSL_CERT_FILE=~/.config/impersonate-proxy/ca.crt
 
 # Set CA trust path for python-requests
 export REQUESTS_CA_BUNDLE=~/.config/impersonate-proxy/ca.crt
+
+# Set CA trust path for Node.js
+export NODE_EXTRA_CA_CERTS=~/.config/impersonate-proxy/ca.crt
 
 # Test HTTPS request through the proxy
 curl -x http://127.0.0.1:8899 https://example.com

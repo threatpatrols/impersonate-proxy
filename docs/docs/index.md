@@ -7,10 +7,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/threatpatrols/impersonate-proxy/blob/main/LICENSE)
 <img src="assets/img/logo.jpg" align="right" width="140" style="margin-left: 20px; margin-bottom: 20px;" alt="impersonate-proxy logo">
 
-HTTP/HTTPS proxy that impersonates browser TLS fingerprints using [curl_cffi](https://github.com/lexiforest/curl_cffi) that can be effective in avoiding blocks against non-browser clients.
-
-!!! note "Attribution"
-    This project started as a fork of [hauxir/tls-impersonate-proxy](https://github.com/hauxir/tls-impersonate-proxy) and has now evolved beyond a pull request to merge.  This **impersonate-proxy** project is maintained by **[Threat Patrols Pty Ltd](https://github.com/threatpatrols)** at [threatpatrols/impersonate-proxy](https://github.com/threatpatrols/impersonate-proxy).
+HTTP/HTTPS proxy that impersonates browser TLS fingerprints using [curl_cffi](https://github.com/lexiforest/curl_cffi), helping avoid blocks against non-browser clients.
 
 PyPI: [pypi.org/project/impersonate-proxy](https://pypi.org/project/impersonate-proxy/)
 
@@ -110,3 +107,8 @@ with httpx.Client(proxy="http://127.0.0.1:8899", verify=ca_bundle, timeout=15.0)
 
 - **[Installation Guide](install.md)**: System setup, CLI parameters, and Docker integrations.
 - **[How It Works](workflow.md)**: Deep dive into the interception pipeline, session pool, and header delegation mechanism.
+- **[Troubleshooting](troubleshooting.md)**: CA trust errors, Docker permissions, certificate pinning, and fingerprint checks.
+
+---
+
+This project started as a fork of [hauxir/tls-impersonate-proxy](https://github.com/hauxir/tls-impersonate-proxy) and has evolved beyond a pull request to merge. Maintained by Threat Patrols Pty Ltd at [github.com/threatpatrols/impersonate-proxy](https://github.com/threatpatrols/impersonate-proxy).

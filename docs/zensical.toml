@@ -15,6 +15,7 @@ nav = [
         { "Home" = "index.md" },
         { "Installation" = "install.md" },
         { "How It Works" = "workflow.md" },
+        { "Troubleshooting" = "troubleshooting.md" },
         { "License" = "license.md" },
     ] },
     { "PyPI" = "https://pypi.org/project/impersonate-proxy/" },

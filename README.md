@@ -7,10 +7,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/threatpatrols/impersonate-proxy/blob/main/LICENSE)
 <img src="docs/docs/assets/img/logo.jpg" align="right" width="140" style="margin-left: 20px; margin-bottom: 20px;" alt="impersonate-proxy logo">
 
-HTTP/HTTPS proxy that impersonates browser TLS fingerprints using [curl_cffi](https://github.com/lexiforest/curl_cffi) that can be effective in avoiding blocks against non-browser clients.
-
-> [!NOTE]
-> This project started as a fork of [hauxir/tls-impersonate-proxy](https://github.com/hauxir/tls-impersonate-proxy) and has now evolved beyond a pull request to merge.  This **impersonate-proxy** project is maintained by **[Threat Patrols Pty Ltd](https://github.com/threatpatrols)** at [threatpatrols/impersonate-proxy](https://github.com/threatpatrols/impersonate-proxy).
+HTTP/HTTPS proxy that impersonates browser TLS fingerprints using [curl_cffi](https://github.com/lexiforest/curl_cffi), helping avoid blocks against non-browser clients.
 
 ### Design Philosophy
 
@@ -94,4 +91,9 @@ Full guides and configuration details are available at **[threatpatrols.github.i
 
 - **[Installation Guide](https://threatpatrols.github.io/impersonate-proxy/install/)**: Setup, CLI arguments, and Docker.
 - **[How It Works](https://threatpatrols.github.io/impersonate-proxy/workflow/)**: Detailed information about TLS impersonation and HTTPS decryption.
+- **[Troubleshooting](https://threatpatrols.github.io/impersonate-proxy/troubleshooting/)**: CA trust errors, Docker permissions, pinned hosts, and fingerprint verification.
 - **[Development Guide](https://threatpatrols.github.io/impersonate-proxy/install/#development)**: Building, running benchmarks, and tests.
+
+---
+
+This project started as a fork of [hauxir/tls-impersonate-proxy](https://github.com/hauxir/tls-impersonate-proxy) and has evolved beyond a pull request to merge. Maintained by Threat Patrols Pty Ltd at [github.com/threatpatrols/impersonate-proxy](https://github.com/threatpatrols/impersonate-proxy).
