@@ -10,9 +10,6 @@ packages = ["src/impersonate_proxy"]
 
 [tool.uv]
 exclude-newer = "14 days ago"
-# Temporary exception for already-locked curl_cffi==0.17.1 (uploaded 2026-12-09,
-# required for chrome154/firefox160 profiles); safe to remove after 2026-12-23.
-exclude-newer-package = { curl-cffi = "2026-12-10T00:00:00Z" }
 
 [project]
 name = "impersonate-proxy"

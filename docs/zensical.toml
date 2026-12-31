@@ -18,7 +18,9 @@ nav = [
         { "License" = "license.md" },
     ] },
     { "PyPI" = "https://pypi.org/project/impersonate-proxy/" },
+    { "Releases" = "https://github.com/threatpatrols/impersonate-proxy/releases" },
     { "GitHub" = "https://github.com/threatpatrols" },
+    { "Threat Patrols" = "https://www.threatpatrols.com" },
 ]
 
 [project.theme]
@@ -50,6 +52,10 @@ link = "https://github.com/threatpatrols/impersonate-proxy"
 [[project.extra.social]]
 icon = "fontawesome/brands/python"
 link = "https://pypi.org/project/impersonate-proxy/"
+
+[[project.extra.social]]
+icon = "octicons/browser-16"
+link = "https://www.threatpatrols.com"
 
 [project.markdown_extensions.abbr]
 

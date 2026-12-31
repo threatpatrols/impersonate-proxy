@@ -293,6 +293,7 @@ The repository ships a `Makefile` wrapping the common development tasks
 
 ```bash
 make help            # List all available targets
+make check           # Run full local quality gate (lint + typecheck + test + docs-build)
 make setup           # Create the isolated virtualenv and sync dependencies
 make sync            # Sync python dependencies (dev environment)
 make run             # Run the impersonate-proxy server

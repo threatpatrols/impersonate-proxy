@@ -40,7 +40,7 @@ The proxy operates in two primary modes depending on whether it receives plain H
    - curl_cffi's profiles emit two residual tells: a scrubbed UA build (`Chrome/154.0.0.0`) and an incomplete `Sec-CH-UA` family.
    - `fingerprint.py` curates platform-coherent header sets (full-build UA + complete `Sec-CH-UA-*` family) keyed by curl_cffi target, injected on top in `cffi-defaults` mode.
    - Canonical HTTP/2 header order is enforced via `extra_fp={"header_order": ...}` on every request (HTTP/2 only).
-   - Curated builds must track real-world Chrome stable releases (see `.agents/workflows/fingerprint-verification.md`); disable with `--no-fingerprint-real` / `IMPERSONATE_PROXY_FINGERPRINT_REAL=false`. On plain `http://` targets, `Sec-CH-UA*` hints are withheld to match browser secure-context behavior.
+   - Curated builds must track real-world Chrome stable releases (see `.agents/skills/fingerprint-verification/SKILL.md`); disable with `--no-fingerprint-real` / `IMPERSONATE_PROXY_FINGERPRINT_REAL=false`. On plain `http://` targets, `Sec-CH-UA*` hints are withheld to match browser secure-context behavior.
 
 5. **Concurrency**:
    - The server uses `ThreadingMixIn` combined with `HTTPServer` to handle multiple client connections concurrently.

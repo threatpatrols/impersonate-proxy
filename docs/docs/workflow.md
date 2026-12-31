@@ -248,7 +248,7 @@ With `--cffi-defaults` (default), the User-Agent is always stripped so curl_cffi
 
 ## 5. Sensitive Header & Target Redaction in Logs
 
-The proxy always redacts sensitive headers (`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Token`, `X-Api-Key`) from log output — even when `--debug` is active.
+The proxy always redacts sensitive headers (`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Token`, `X-Api-Key`, `Api-Key`, `X-Auth-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Access-Token`, `X-Session-Token`, `X-Secret-Key`) from log output — even when `--debug` is active.
 
 When `--debug` is **off** (the default):
 

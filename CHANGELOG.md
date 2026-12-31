@@ -5,6 +5,16 @@ All notable changes to `impersonate-proxy` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.3] - 2026-12-31
+
+### Changed
+- Removed stale PSA Intelligence footer logo CSS and orphaned asset from Zensical documentation and aligned `docs/zensical.toml` navigation and social links with other Threat Patrols projects.
+- Updated `docs/docs/index.md` with Python (`requests`/`httpx`) quick-start examples, `AsyncSession` (`curl_multi`) upstream pooling details, and `--proxy-auth-file`; updated `docs/docs/workflow.md` to list all 13 redacted sensitive headers; aligned `LICENSE` and `docs/docs/license.md` copyright notices.
+- Added `make check` target (`lint` + `typecheck` + `test` + `docs-build`) to `Makefile` and documented it in `docs/docs/install.md`.
+- Added `persist-credentials: false` to `actions/checkout` in `.github/workflows/docker-build.yml`.
+- Removed expired temporary `exclude-newer-package` override for `curl-cffi` from `pyproject.toml` and refreshed `uv.lock`.
+- Fixed `.agents/DESIGN.md` skill path and removed duplicate frontmatter in `.agents/skills/fingerprint-verification/SKILL.md`.
+
 ## [0.8.2] - 2026-12-31
 
 ### Changed

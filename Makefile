@@ -1,7 +1,7 @@
 # Makefile for impersonate-proxy
 # Enforces isolated Python virtual environments using uv to prevent local .venv leakage.
 
-.PHONY: help \
+.PHONY: help check \
 	setup sync run \
 	test test-verbose test-live test-extended benchmark \
 	lint format lint-fix typecheck \
@@ -33,6 +33,7 @@ help:
 	@echo "  make benchmark     - Run concurrency performance benchmark"
 	@echo ""
 	@echo "Code Quality:"
+	@echo "  make check         - Run full local quality gate (lint + typecheck + test + docs-build)"
 	@echo "  make lint          - Run linting checks (ruff)"
 	@echo "  make format        - Format code (ruff)"
 	@echo "  make lint-fix      - Auto-fix linting and formatting issues"
@@ -100,6 +101,9 @@ benchmark:
 # =============================================================================
 # Code Quality
 # =============================================================================
+
+# Full local quality gate
+check: lint typecheck test docs-build
 
 # Run linting checks
 lint:

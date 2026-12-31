@@ -56,6 +56,28 @@ uv pip install git+https://github.com/threatpatrols/impersonate-proxy.git
 impersonate-proxy
 ```
 
+### Using from Python (`requests` / `httpx`)
+
+```python
+import os
+import requests
+
+ca_bundle = os.path.expanduser("~/.config/impersonate-proxy/ca.crt")
+proxies = {"http": "http://127.0.0.1:8899", "https": "http://127.0.0.1:8899"}
+resp = requests.get("https://tls.browserleaks.com/json", proxies=proxies, verify=ca_bundle, timeout=15)
+print(resp.status_code, resp.json()["ja4"])
+```
+
+```python
+import os
+import httpx
+
+ca_bundle = os.path.expanduser("~/.config/impersonate-proxy/ca.crt")
+with httpx.Client(proxy="http://127.0.0.1:8899", verify=ca_bundle, timeout=15.0) as client:
+    resp = client.get("https://tls.browserleaks.com/json")
+    print(resp.status_code, resp.json()["ja4"])
+```
+
 ---
 
 ## Features
@@ -63,8 +85,8 @@ impersonate-proxy
 - **TLS Impersonation**: Disguises client TLS fingerprints as standard browsers (Chrome or Firefox via `curl_cffi >= 0.17.1`).
 - **Header Adapter & Delegation**: Strips conflicting non-browser client headers (e.g. `User-Agent: python-httpx` and the full `Sec-CH-UA-*` family) so native `curl-impersonate` profile defaults shine through, while preserving payload, auth, and multi-cookie semantics.
 - **Realistic Fingerprinting**: Injects a platform-coherent full-build User-Agent with the complete `Sec-CH-UA` family, authentic Chromium GREASE brand lists, and canonical HTTP/2 header order for Chrome targets — and a UA-only full-build User-Agent for Firefox targets — on top of curl_cffi's TLS impersonation (on by default, `--no-fingerprint-real` to disable).
-- **Access Control & SSRF Guardrails**: Optional Basic proxy authentication (`--proxy-auth`), client allowlist (`--allow-from`), target deny list (`--block-host`), MITM-bypass raw-tunnel list (`--raw-tunnel-host`), and private-network egress blocking (`--block-private-ips`), with `@/path/to/file` lists and `SIGHUP` live reload.
-- **Connection Keep-Alive, `CurlShare` & Custom DNS**: Pools stateless `curl_cffi` sessions (`discard_cookies=True`, `trust_env=False`) backed by a shared DNS + TLS session cache (`CurlShare`), optional custom DNS / DoH (`--dns`), `--max-threads` handler cap, structured JSON logging (`--log-format json`), local `/healthz` liveness probe, and Prometheus `/metrics` (`--stats-port`) with latency histograms and active-thread gauges.
+- **Access Control & SSRF Guardrails**: Optional Basic proxy authentication (`--proxy-auth`, `--proxy-auth-file`), client allowlist (`--allow-from`), target deny list (`--block-host`), MITM-bypass raw-tunnel list (`--raw-tunnel-host`), and private-network egress blocking (`--block-private-ips`), with `@/path/to/file` lists and `SIGHUP` live reload.
+- **Async Keep-Alive, `CurlShare` & Custom DNS**: Uses a shared `curl_cffi.AsyncSession` (`curl_multi`) upstream pool (`discard_cookies=True`, `trust_env=False`) for real upstream TCP keep-alive and HTTP/2 multiplexing backed by a shared DNS + TLS session cache (`CurlShare`), optional custom DNS / DoH (`--dns`), `--max-threads` handler cap, structured JSON logging (`--log-format json`), local `/healthz` liveness probe, and Prometheus `/metrics` (`--stats-port`) with latency histograms and active-thread gauges.
 - **Fast Dynamic Cert Generation**: Dynamic certificate generation using fast Elliptic Curve (ECDSA P-256) cryptography with leaf key reuse and an expiring LRU SSLContext cache.
 
 ---
@@ -77,8 +99,8 @@ impersonate-proxy
 | **MITM CONNECT Decryption** | Decrypts and re-signs HTTPS traffic using local CA (with `--raw-tunnel-host` bypass) | Allows inspection, header filtering, and proxying of TLS streams while supporting pinned/WebSocket hosts |
 | **Header Delegation** | Strips non-browser headers and delegates to `curl-impersonate` | Ensures User-Agent and TLS fingerprint profiles align natively without duplication |
 | **Client-Hint Coherence** | Full-build UA + complete `Sec-CH-UA` family with authentic GREASE in canonical HTTP/2 header order (Chrome); UA-only curation for Firefox | Removes the scrubbed-UA / partial-client-hint tells that fingerprint services flag |
-| **Access Control & SSRF Guardrails** | Optional `--proxy-auth`, `--allow-from`, `--block-host`, `--block-private-ips`, and `SIGHUP` file reload | Runs the proxy as a controlled, multi-user-safe egress point |
-| **Session Pooling & `CurlShare`** | Stateless pooled `curl_cffi` sessions with shared DNS + TLS session resumption and optional `--dns` / DoH | Boosts throughput without cross-client cookie leakage or proxy env loops |
+| **Access Control & SSRF Guardrails** | Optional `--proxy-auth`, `--proxy-auth-file`, `--allow-from`, `--block-host`, `--block-private-ips`, and `SIGHUP` file reload | Runs the proxy as a controlled, multi-user-safe egress point |
+| **Async Upstream Pool & `CurlShare`** | Shared `curl_cffi.AsyncSession` (`curl_multi`) pool with HTTP/2 multiplexing, shared DNS + TLS session resumption, and optional `--dns` / DoH | Boosts throughput without cross-client cookie leakage or proxy env loops |
 | **P-256 Cryptography** | Reuses a static leaf private key with a true LRU + pre-expiry cert cache | Keeps leaf cert issuance `<1ms` and avoids serving expired certs in long-lived containers |
 | **Observability & Limits** | Prometheus `/metrics` (counters, active threads, latency histogram), `--log-format json`, local `/healthz`, and `--max-threads` | Monitors traffic live, integrates with log/container tooling, and prevents resource exhaustion |
 
