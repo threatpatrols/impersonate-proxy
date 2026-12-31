@@ -26,9 +26,9 @@ FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eee
 
 LABEL org.opencontainers.image.title="impersonate-proxy" \
       org.opencontainers.image.description="HTTP/HTTPS proxy that impersonates browser TLS fingerprints using curl_cffi" \
-      org.opencontainers.image.vendor="PSA Intelligence Pte Ltd" \
-      org.opencontainers.image.source="https://github.com/psaintelligence/impersonate-proxy" \
-      org.opencontainers.image.documentation="https://psaintelligence.github.io/impersonate-proxy/" \
+      org.opencontainers.image.vendor="Threat Patrols Pty Ltd" \
+      org.opencontainers.image.source="https://github.com/threatpatrols/impersonate-proxy" \
+      org.opencontainers.image.documentation="https://threatpatrols.github.io/impersonate-proxy/" \
       org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app

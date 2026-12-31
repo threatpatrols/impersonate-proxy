@@ -2,15 +2,15 @@
 
 [![PyPI](https://img.shields.io/pypi/v/impersonate-proxy.svg)](https://pypi.org/project/impersonate-proxy/)
 [![Python](https://img.shields.io/pypi/pyversions/impersonate-proxy.svg)](https://pypi.org/project/impersonate-proxy/)
-[![Tests](https://github.com/psaintelligence/impersonate-proxy/actions/workflows/project-tests.yml/badge.svg?branch=main)](https://github.com/psaintelligence/impersonate-proxy/actions/workflows/project-tests.yml)
-[![Docs](https://github.com/psaintelligence/impersonate-proxy/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/psaintelligence/impersonate-proxy/actions/workflows/docs.yml)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/psaintelligence/impersonate-proxy/blob/main/LICENSE)
+[![Tests](https://github.com/threatpatrols/impersonate-proxy/actions/workflows/project-tests.yml/badge.svg?branch=main)](https://github.com/threatpatrols/impersonate-proxy/actions/workflows/project-tests.yml)
+[![Docs](https://github.com/threatpatrols/impersonate-proxy/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/threatpatrols/impersonate-proxy/actions/workflows/docs.yml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/threatpatrols/impersonate-proxy/blob/main/LICENSE)
 <img src="docs/docs/assets/img/logo.jpg" align="right" width="140" style="margin-left: 20px; margin-bottom: 20px;" alt="impersonate-proxy logo">
 
 HTTP/HTTPS proxy that impersonates browser TLS fingerprints using [curl_cffi](https://github.com/lexiforest/curl_cffi) that can be effective in avoiding blocks against non-browser clients.
 
 > [!NOTE]
-> This project started as a fork of [hauxir/tls-impersonate-proxy](https://github.com/hauxir/tls-impersonate-proxy) and has now evolved beyond a pull request to merge.  This **impersonate-proxy** project is maintained by **[PSA Intelligence Pte Ltd](https://www.psaintelligence.com)** at [psaintelligence/impersonate-proxy](https://github.com/psaintelligence/impersonate-proxy).
+> This project started as a fork of [hauxir/tls-impersonate-proxy](https://github.com/hauxir/tls-impersonate-proxy) and has now evolved beyond a pull request to merge.  This **impersonate-proxy** project is maintained by **[Threat Patrols Pty Ltd](https://github.com/threatpatrols)** at [threatpatrols/impersonate-proxy](https://github.com/threatpatrols/impersonate-proxy).
 
 ### Design Philosophy
 
@@ -22,7 +22,7 @@ HTTP/HTTPS proxy that impersonates browser TLS fingerprints using [curl_cffi](ht
 
 PyPI: [pypi.org/project/impersonate-proxy](https://pypi.org/project/impersonate-proxy/)
 
-GHCR: [github.com/psaintelligence/impersonate-proxy/pkgs/container](https://github.com/psaintelligence/impersonate-proxy/pkgs/container/impersonate-proxy)
+GHCR: [github.com/threatpatrols/impersonate-proxy/pkgs/container](https://github.com/threatpatrols/impersonate-proxy/pkgs/container/impersonate-proxy)
 
 ---
 
@@ -33,7 +33,7 @@ Spin up the proxy container (bound to loopback `127.0.0.1:8899` with a named Doc
 ```bash
 docker run -d --name impersonate-proxy -p 127.0.0.1:8899:8899 \
   -v impersonate-proxy-ca-certs:/home/impersonate/.config/impersonate-proxy \
-  ghcr.io/psaintelligence/impersonate-proxy:latest
+  ghcr.io/threatpatrols/impersonate-proxy:latest
 ```
 
 Once started, copy out the generated CA certificate and configure your client to trust it:
@@ -58,7 +58,7 @@ Install and start the proxy locally:
 pipx install impersonate-proxy
 
 # Or install via uv from source
-uv pip install git+https://github.com/psaintelligence/impersonate-proxy.git
+uv pip install git+https://github.com/threatpatrols/impersonate-proxy.git
 
 # Start the proxy (default: 127.0.0.1:8899)
 impersonate-proxy
@@ -90,8 +90,8 @@ with httpx.Client(proxy="http://127.0.0.1:8899", verify=ca_bundle, timeout=15.0)
 
 ## Documentation
 
-Full guides and configuration details are available at **[psaintelligence.github.io/impersonate-proxy](https://psaintelligence.github.io/impersonate-proxy/)**.
+Full guides and configuration details are available at **[threatpatrols.github.io/impersonate-proxy](https://threatpatrols.github.io/impersonate-proxy/)**.
 
-- **[Installation Guide](https://psaintelligence.github.io/impersonate-proxy/install/)**: Setup, CLI arguments, and Docker.
-- **[How It Works](https://psaintelligence.github.io/impersonate-proxy/workflow/)**: Detailed information about TLS impersonation and HTTPS decryption.
-- **[Development Guide](https://psaintelligence.github.io/impersonate-proxy/install/#development)**: Building, running benchmarks, and tests.
+- **[Installation Guide](https://threatpatrols.github.io/impersonate-proxy/install/)**: Setup, CLI arguments, and Docker.
+- **[How It Works](https://threatpatrols.github.io/impersonate-proxy/workflow/)**: Detailed information about TLS impersonation and HTTPS decryption.
+- **[Development Guide](https://threatpatrols.github.io/impersonate-proxy/install/#development)**: Building, running benchmarks, and tests.

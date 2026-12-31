@@ -1,4 +1,9 @@
 ---
+name: fingerprint-verification
+description: Verify browser TLS and HTTP/2 fingerprint integrity after curl_cffi or impersonation target changes.
+---
+
+---
 description: How to verify browser-fingerprint integrity after a curl_cffi/impersonate upgrade.
 ---
 

@@ -1,11 +1,11 @@
 [project]
-site_name = "PSA Intelligence Impersonate Proxy"
-site_url = "https://psaintelligence.github.io/impersonate-proxy/"
-site_author = "PSA Intelligence Pte Ltd"
+site_name = "Threat Patrols Impersonate Proxy"
+site_url = "https://threatpatrols.github.io/impersonate-proxy/"
+site_author = "Threat Patrols Pty Ltd"
 site_description = "HTTP/HTTPS proxy that impersonates browser TLS fingerprints (JA3/JA4) using curl_cffi"
-repo_url = "https://github.com/psaintelligence/impersonate-proxy"
-repo_name = "psaintelligence/impersonate-proxy"
-copyright = "Copyright &copy; 2026 PSA Intelligence Pte Ltd"
+repo_url = "https://github.com/threatpatrols/impersonate-proxy"
+repo_name = "threatpatrols/impersonate-proxy"
+copyright = "Copyright &copy; 2026 Threat Patrols Pty Ltd"
 docs_dir = "docs"
 extra_css = ["assets/css/extra.css"]
 extra_javascript = ["assets/js/extra.js"]
@@ -18,8 +18,7 @@ nav = [
         { "License" = "license.md" },
     ] },
     { "PyPI" = "https://pypi.org/project/impersonate-proxy/" },
-    { "GitHub" = "https://github.com/psaintelligence" },
-    { "PSA Intelligence" = "https://www.psaintelligence.com/" },
+    { "GitHub" = "https://github.com/threatpatrols" },
 ]
 
 [project.theme]
@@ -46,7 +45,7 @@ accent = "indigo"
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
-link = "https://github.com/psaintelligence/impersonate-proxy"
+link = "https://github.com/threatpatrols/impersonate-proxy"
 
 [[project.extra.social]]
 icon = "fontawesome/brands/python"

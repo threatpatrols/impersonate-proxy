@@ -15,7 +15,7 @@
 pipx install impersonate-proxy
 
 # Or install via uv from source
-uv pip install git+https://github.com/psaintelligence/impersonate-proxy.git
+uv pip install git+https://github.com/threatpatrols/impersonate-proxy.git
 
 # Start the proxy (default: 127.0.0.1:8899)
 impersonate-proxy
@@ -30,7 +30,7 @@ Running the proxy via Docker is recommended for isolated operation and to persis
 ```bash
 docker run -d --name impersonate-proxy -p 127.0.0.1:8899:8899 \
   -v impersonate-proxy-ca-certs:/home/impersonate/.config/impersonate-proxy \
-  ghcr.io/psaintelligence/impersonate-proxy:latest
+  ghcr.io/threatpatrols/impersonate-proxy:latest
 ```
 
 The container runs as a dedicated non-root numeric user (`10001:10001`, `impersonate`) and ships a
@@ -45,7 +45,7 @@ You can spin up the service in the background using docker-compose:
 ```yaml
 services:
   proxy:
-    image: ghcr.io/psaintelligence/impersonate-proxy:latest
+    image: ghcr.io/threatpatrols/impersonate-proxy:latest
     ports:
       - "127.0.0.1:8899:8899"
     environment:
